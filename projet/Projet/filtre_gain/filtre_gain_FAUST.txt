@@ -1,0 +1,7 @@
+import("stdfaust.lib");
+
+// Entrée micro
+audio_in = _;  // '_'
+threshold = 0.01;
+gate = abs(audio_in) > threshold ;
+process = audio_in * gate ;

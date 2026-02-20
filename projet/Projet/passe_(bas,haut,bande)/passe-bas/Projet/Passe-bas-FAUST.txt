@@ -1,0 +1,9 @@
+import("stdfaust.lib");
+
+cutoff = hslider("Cutoff[unit:Hz]", 800, 20, 20000, 10);
+
+// Récupère l'entrée micro
+audio_in = _;
+
+// Applique le filtre
+process = audio_in : fi.lowpass(4, cutoff);
