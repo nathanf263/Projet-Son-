@@ -1,7 +1,0 @@
-import("stdfaust.lib");
-
-process = _ <: 
-    fi.bandpass(4, 500), 
-    fi.bandpass(4, 1500), 
-    fi.bandpass(4, 2500) 
-:> _;
