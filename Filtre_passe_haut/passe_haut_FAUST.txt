@@ -1,0 +1,10 @@
+import("stdfaust.lib");
+
+// Entrée micro
+audio_in = _;  // '_'
+
+// Fréquence de coupure réglable
+cutoff = 800;
+
+// Filtrage
+process = audio_in : fi.highpass(4, cutoff);

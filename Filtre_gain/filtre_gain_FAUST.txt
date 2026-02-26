@@ -1,0 +1,4 @@
+import("stdfaust.lib");
+seuil = hslider("Seuil", 0.2, 0,0.5,0.001);
+audio_in = _;
+process = audio_in * (abs(audio_in) > seuil) * 20;

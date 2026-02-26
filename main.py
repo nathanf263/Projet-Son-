@@ -1,72 +1,73 @@
+import os
 import subprocess
-from pathlib import Path
+import sys
 
-FILTERS = {
-    "1": ("Filtre RMS", "filtre_RMS/Projet/Projet.ino"),
-    "2": ("Filtre Gain", "filtre_gain/Projet/Projet.ino"),
-    "3": ("Passe Bas", "filtre_passe_bas/Projet/Projet.ino"),
-    "4": ("Passe Bande", "filtre_passe_bande/Projet/Projet.ino"),
-    "5": ("Passe Haut", "filtre_passe_haut/Projet/Projet.ino"),
-}
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
 
-def wsl_to_windows_path(p: Path) -> str:
-    return subprocess.check_output(["wslpath", "-w", str(p)], text=True).strip()
+def list_filters():
+    filters = [
+        "filtre_gain",
+        "filtre_passe_bande",
+        "filtre_passe_bas",
+        "filtre_passe_haut",
+        "filtre_RMS"
+    ]
+    return filters
 
-def find_arduino_ide_wsl_path() -> Path | None:
-    ide_dir = Path("/mnt/c/Users/annag/AppData/Local/Programs/Arduino IDE")
-    if ide_dir.exists():
-        preferred = [
-            ide_dir / "Arduino IDE.exe",
-            ide_dir / "ArduinoIDE.exe",
-            ide_dir / "arduino-ide.exe",
-        ]
-        for p in preferred:
-            if p.exists():
-                return p
-
-        # sinon, prend un exe qui contient "arduino"
-        for p in sorted(ide_dir.glob("*.exe")):
-            if "arduino" in p.name.lower():
-                return p
-
-        # dernier recours: premier exe
-        exes = sorted(ide_dir.glob("*.exe"))
-        if exes:
-            return exes[0]
-
-    return None
-
-def open_arduino_with_sketch(ide_wsl: Path, sketch_wsl: Path) -> None:
-    ide_win = wsl_to_windows_path(ide_wsl)
-    sketch_win = wsl_to_windows_path(sketch_wsl)
-    subprocess.Popen(["cmd.exe", "/c", "start", "", ide_win, sketch_win])
+def open_arduino_ide(ino_path):
+    try:
+        if os.name == 'nt':
+            subprocess.Popen(['start', '', ino_path], shell=True)
+        elif sys.platform == 'darwin':
+            subprocess.Popen(['open', ino_path])
+        else:
+            subprocess.Popen(['arduino', ino_path])
+        print(f"\n✅ Arduino IDE ouvert avec : {ino_path}")
+        print("Vous pouvez maintenant compiler et téléverser le programme.")
+    except Exception as e:
+        print(f"\n❌ Erreur lors de l'ouverture : {e}")
 
 def main():
-    print("Choisis le programme à ouvrir dans Arduino IDE :")
-    for k, (name, _) in FILTERS.items():
-        print(f"  {k}. {name}")
-
-    choice = input("Ton choix (1-5) : ").strip()
-    if choice not in FILTERS:
-        print("Choix invalide.")
-        return
-
-    root = Path(__file__).parent.resolve()
-    _, rel = FILTERS[choice]
-    sketch = (root / rel).resolve()
-
-    if not sketch.exists():
-        print("Fichier introuvable :", sketch)
-        return
-
-    ide = find_arduino_ide_wsl_path()
-    if not ide:
-        print("Je ne trouve pas l'exécutable Arduino IDE.")
-        print('Regarde le contenu de : /mnt/c/Users/annag/AppData/Local/Programs/Arduino IDE')
-        return
-
-    open_arduino_with_sketch(ide, sketch)
-    print("✅ Ouverture Arduino IDE avec :", sketch)
+    clear_screen()
+    print("=" * 50)
+    print("   LANCEUR DE FILTRES TEENSY")
+    print("=" * 50)
+    
+    filters = list_filters()
+    
+    print("\nFiltres disponibles :\n")
+    for i, filter_name in enumerate(filters, 1):
+        print(f"  {i}. {filter_name}")
+    print(f"  0. Quitter")
+    
+    while True:
+        try:
+            choice = input("\nChoisissez un filtre (0-5) : ").strip()
+            choice_num = int(choice)
+            
+            if choice_num == 0:
+                print("\n👋 Au revoir !")
+                sys.exit(0)
+            
+            if 1 <= choice_num <= len(filters):
+                selected_filter = filters[choice_num - 1]
+                ino_path = os.path.join(selected_filter, f"{selected_filter}.ino")
+                
+                if os.path.exists(ino_path):
+                    print(f"\n🚀 Lancement de {selected_filter}...")
+                    open_arduino_ide(ino_path)
+                    break
+                else:
+                    print(f"\n❌ Fichier introuvable : {ino_path}")
+            else:
+                print("\n❌ Choix invalide. Entrez un nombre entre 0 et 5.")
+        
+        except ValueError:
+            print("\n❌ Veuillez entrer un nombre valide.")
+        except KeyboardInterrupt:
+            print("\n\n👋 Programme interrompu.")
+            sys.exit(0)
 
 if __name__ == "__main__":
     main()
